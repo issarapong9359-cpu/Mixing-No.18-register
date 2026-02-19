@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ลงทะเบียนเข้าไซต์งาน THAI KAJIMA (SRT)</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Zod CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/zod@3.22.4/lib/index.umd.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+    body {
+      margin: 0;
+      background: #f4f4f4;
+      color: #333;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #6e6e6e, #9e9e9e);
+      color: white;
+      padding: 60px 20px;
+      text-align: center;
+      border-radius: 12px;
+      animation: fadeIn 1s ease-in-out;
+    }
+
+    .hero img {
+      width: 120px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .form-card {
+      background: white;
+      padding: 30px;
+      margin-top: -40px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      animation: slideUp 0.8s ease;
+    }
+
+    label {
+      font-weight: 500;
+      display: block;
+      margin-top: 15px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      margin-top: 5px;
+    }
+
+    button {
+      background: #616161;
+      color: white;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      width: 100%;
+      margin-top: 20px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #424242;
+    }
+
+    .add-btn {
+      background: #bdbdbd;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #424242;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @media(max-width: 600px) {
+      .hero { padding: 40px 15px; }
+      .form-card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="hero">
+    <img src="https://cdn-icons-png.flaticon.com/512/743/743007.png" alt="truck">
+    <h1>แจ้งชื่อเข้าภายในไซต์งาน THAI KAJIMA (SRT)</h1>
+    <p>กรุณาแต่งกายเรียบร้อย</p>
+  </div>
+
+  <div class="form-card">
+    <form id="registerForm">
+      
+      <label>รายละเอียดการติดต่อ</label>
+      <textarea name="Details"></textarea>
+
+      <label>วันที่ต้องการเข้า</label>
+      <input type="date" name="Delivery Date" required>
+
+      <label>เวลาที่ต้องการเข้า</label>
+      <input type="time" name="Arrival Time" required>
+
+      <label>บริษัท</label>
+      <input type="text" name="Company" required>
+
+      <label>ชื่อ-นามสกุล</label>
+      <div id="nameFields">
+        <input type="text" name="Name" required>
+      </div>
+      <button type="button" class="add-btn" onclick="addField('nameFields','Name')">+ เพิ่มชื่อ</button>
+
+      <label>เบอร์โทรศัพท์</label>
+      <input type="tel" name="Contact Number" required>
+
+      <label>ทะเบียนรถ</label>
+      <div id="plateFields">
+        <input type="text" name="Plate Number" required>
+      </div>
+      <button type="button" class="add-btn" onclick="addField('plateFields','Plate Number')">+ เพิ่มทะเบียนรถ</button>
+
+      <button type="submit">ยืนยันแจ้งข้อมูล</button>
+      <p style="text-align:center;margin-top:10px;">กรุณากรอกข้อมูลให้ครบถ้วน</p>
+
+      <div class="loading">กำลังส่งข้อมูล...</div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const { z } = window.Zod;
+
+function addField(containerId, fieldName) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.name = fieldName;
+  document.getElementById(containerId).appendChild(input);
+}
+
+const schema = z.object({
+  Details: z.string().optional(),
+  "Delivery Date": z.string().min(1),
+  "Arrival Time": z.string().min(1),
+  Company: z.string().min(1),
+  Name: z.string().min(1),
+  "Plate Number": z.string().min(1),
+  "Contact Number": z.string().min(9)
+});
+
+const form = document.getElementById("registerForm");
+const toast = document.getElementById("toast");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  document.querySelector(".loading").style.display = "block";
+
+  const formData = new FormData(form);
+
+  const names = formData.getAll("Name").join(", ");
+  const plates = formData.getAll("Plate Number").join(", ");
+
+  const data = {
+    Details: formData.get("Details"),
+    "Delivery Date": formData.get("Delivery Date"),
+    "Arrival Time": formData.get("Arrival Time"),
+    Company: formData.get("Company"),
+    Name: names,
+    "Plate Number": plates,
+    "Contact Number": formData.get("Contact Number")
+  };
+
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    showToast("กรอกข้อมูลไม่ครบหรือไม่ถูกต้อง");
+    document.querySelector(".loading").style.display = "none";
+    return;
+  }
+
+  try {
+    await fetch("https://script.google.com/macros/s/AKfycbxBmmbKAEDkb06gsmty34B0V1uPraiHCks2dwXq11kgNtfdmRAKs1iBjaC-0g6J63ss/exec", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    showToast("ส่งข้อมูลสำเร็จ ✅");
+    form.reset();
+  } catch (error) {
+    showToast("เกิดข้อผิดพลาดในการส่งข้อมูล");
+  }
+
+  document.querySelector(".loading").style.display = "none";
+});
+
+function showToast(message) {
+  toast.innerText = message;
+  toast.style.display = "block";
+  setTimeout(() => toast.style.display = "none", 3000);
+}
+</script>
+
+</body>
+</html>
